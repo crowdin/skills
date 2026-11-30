@@ -28,12 +28,13 @@ What this page adds on top of the docs is the part that decides a run: where eac
 | `chat` | `prepareChat` | Chat surface | - | no page of its own |
 | `organization-menu-crowdsource` | `prepareOrganizationMenuCrowdsource` | Organization menu, crowdsourcing projects | - | opens directly, **Enterprise only** |
 | `project-menu-crowdsource` | `prepareProjectMenuCrowdsource` | Project menu, crowdsourcing projects | - | **Enterprise only**, needs a project that has a public URL |
+| `group-reports` | `prepareGroupReports` | Organization → Reports and Group → Reports, alongside the built-in reports; `context.group` is the group, or `null` on the organization page | - | opens the organization Reports page, **Enterprise only** |
 
-Only these 18 types exist in the manifest schema. Anything else (`custom-mt`, `custom-file-format`, `ai-provider`, `webhook`, `file-pre-import` and friends) belongs to [server-side apps](server-side.md), because Crowdin calls those over HTTP.
+Only these 19 types exist in the manifest schema. Anything else (`custom-mt`, `custom-file-format`, `ai-provider`, `webhook`, `file-pre-import` and friends) belongs to [server-side apps](server-side.md), because Crowdin calls those over HTTP.
 
 Two consequences worth planning around rather than discovering at the end:
 
-- **`preview` produces a link for 11 of the 18 types**, and six of those are locked to one edition: `organization-menu`, `organization-menu-crowdsource`, `organization-settings-menu` and `project-menu-crowdsource` are Enterprise only, `profile-resources-menu` and `profile-settings-menu` are crowdin.com only. For the other seven `preview` fails with an error rather than degrading, so choosing one of them means the run cannot end on a link - say that to the user before scaffolding it and offer the linkable alternative. The scaffold ships `organization-menu` plus `profile-resources-menu` precisely because that pair covers both editions.
+- **`preview` produces a link for 12 of the 19 types**, and seven of those are locked to one edition: `organization-menu`, `organization-menu-crowdsource`, `organization-settings-menu`, `project-menu-crowdsource` and `group-reports` are Enterprise only, `profile-resources-menu` and `profile-settings-menu` are crowdin.com only. For the other seven `preview` fails with an error rather than degrading, so choosing one of them means the run cannot end on a link - say that to the user before scaffolding it and offer the linkable alternative. The scaffold ships `organization-menu` plus `profile-resources-menu` precisely because that pair covers both editions.
 - **Only `editor-right-panel` gets an editor link.** The other three editor types are reachable, just not linkable, so the handover for those is "open a project in the editor and look at ...", not a URL.
 
 ## Where the project for `--project` comes from
