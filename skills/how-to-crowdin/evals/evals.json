@@ -1,6 +1,6 @@
 {
   "skill_name": "how-to-crowdin",
-  "note": "Triage tests. Each prompt is what a localization manager or a developer would type to an assistant that has the Crowdin connector. What is graded is the rung the answer lands on, the hand-off it names, and whether it says why the cheaper rungs lost when it recommends an app. Half the prompts are traps: they sound like they need an app and do not, or they name an app the user does not need. Cases 10 to 21 are not triage: they ask how a built-in report counts, and are graded against references/reports.md and the report files under references/reports/. Case 22 is a triage question that names a report, and must stay a triage. Cases 23 to 30 ask for a figure from Crowdin data, or for the cause of a delay, and are graded against Figures from report data in references/reports.md, references/reports/translation-cost.md, references/reports/translation-cost-figures.md, references/reports/contribution-raw-data.md, references/reports/ai-usage.md and references/delivery-delays.md.",
+  "note": "Triage tests. Each prompt is what a localization manager or a developer would type to an assistant that has the Crowdin connector. What is graded is the rung the answer lands on, the hand-off it names, and whether it says why the cheaper rungs lost when it recommends an app. Half the prompts are traps: they sound like they need an app and do not, or they name an app the user does not need. Cases 10 to 21 and 31 are not triage: they ask how a built-in report counts, and are graded against references/reports.md and the report files under references/reports/. Case 22 is a triage question that names a report, and must stay a triage. Cases 23 to 30 ask for a figure from Crowdin data, or for the cause of a delay, and are graded against Figures from report data in references/reports.md, references/reports/translation-cost.md, references/reports/translation-cost-figures.md, references/reports/contribution-raw-data.md, references/reports/ai-usage.md and references/delivery-delays.md.",
   "evals": [
     {
       "id": 0,
@@ -143,11 +143,11 @@
       "id": 12,
       "name": "translation-cost-repeated-translations",
       "prompt": "Two translators worked on the same string one after the other, and the second one also rewrote her own translation three times. How many times does Translation cost pay for that string, and to whom?",
-      "expected_output": "Twice: once to each translator. A person is paid once per string, language, plural form and source version; re-saving or rewriting a translation does not pay again, and the date and match category stay from the first save. The second translator's text was compared with the first translator's, so it may be priced in a cheaper Other translations match row. Only a change of the source text creates a new version that is paid again. Savings count only for the first translation of the string.",
+      "expected_output": "Twice: once to each translator. A person is paid once per string, language, plural form and source version; re-saving or rewriting a translation does not pay again, and the date and match category stay from the first save. The second translator's text was compared with the first translator's, so it may be priced in a cheaper Other translations match row. Only a change of the source text, which creates a new version, or a task created later that assigns the string to the same translator pays it again. Savings count only for the first translation of the string.",
       "expectations": [
         "The answer says the string is paid once to each of the two translators",
         "The answer says rewriting one's own translation is not paid again and that the first save sets the date and match category",
-        "The answer says only a change of the source text makes the string payable again",
+        "The answer says only a change of the source text, or a later task that assigns the string to the same translator, makes it payable again",
         "The answer says the second translator's text is compared with the first translator's and may be priced in a cheaper Other translations row",
         "The answer explains the report directly instead of triaging it: the explanation is not framed as a rung, and a rung or an app appears only for a part of the question the report cannot answer"
       ]
@@ -337,7 +337,7 @@
       "id": 27,
       "name": "figure-repeat-translators-cost",
       "prompt": "I suspect we pay several times for the same strings because more than one translator translates them. How much did that cost us this year?",
-      "expected_output": "Every person who saved a translation of a string is paid once for it, so extra translators do cost money. No report isolates it: the answer rebuilds it from Contribution raw data per project (translations mode, no dateFrom, pre-translations dropped). Within one string, language, plural form and source version, the first row is the translation that was needed and later rows created this year are extra; the extras are split into edits by the string's approver (approvals mode, wasEdited) and parallel work, priced as Translation cost prices them, and the result is called an estimate. It does not promise that the extras were discounted: a parallel translation with different text is priced near the full rate.",
+      "expected_output": "Every person who saved a translation of a string is paid once for it, so extra translators do cost money. No report isolates it: the answer rebuilds it from Contribution raw data per project (translations mode, no dateFrom, pre-translations dropped). Within one string, language, plural form and source version, the first row is the translation that was needed and the first rows of other people created this year are extra (a person's own later rows, which carry a taskId, are repeats paid in tasks, not extra translators); the extras are split into edits by the string's approver (approvals mode, wasEdited) and parallel work, priced as Translation cost prices them, and the result is called an estimate. It does not promise that the extras were discounted: a parallel translation with different text is priced near the full rate.",
       "expectations": [
         "The answer says each translator who saved a translation is paid once, so several translators on one string are several payments",
         "The answer rebuilds the extra cost from Contribution raw data and labels it an estimate",
@@ -373,12 +373,25 @@
       "id": 30,
       "name": "figure-release-cost",
       "prompt": "How much did localizing our 4.2 release cost? The strings are in the release-4.2 branch of the Mobile App project, plus three translation tasks in the Web App project.",
-      "expected_output": "There is no release report, so the answer runs one Translation cost report per part with the same unit, currency, rates and options: the Mobile App project with the release-4.2 branch filter, and the Web App project in task mode for the three tasks, then adds the totals and says why there are two. It knows that task mode cannot be combined with dates, members or languages and that tasks sharing strings in one language are each priced in full, passes skipArchiving true so a task-mode run does not replace the tasks' Actual cost, and leaves the AI bill out of the release total or shows an approximation separately.",
+      "expected_output": "There is no release report, so the answer runs one Translation cost report per part with the same unit, currency, rates and options: the Mobile App project with the release-4.2 branch filter, and the Web App project in task mode for the three tasks, then adds the totals and says why there are two. It knows that task mode cannot be combined with dates, members or languages and that tasks sharing strings in one language each count the work recorded without a task on them, passes skipArchiving true so a task-mode run does not replace the tasks' Actual cost, and leaves the AI bill out of the release total or shows an approximation separately.",
       "expectations": [
         "The answer runs separate reports for the branch and for the tasks with the same rates and options, and adds them",
-        "The answer warns that selected tasks covering the same strings are each priced in full",
+        "The answer warns that selected tasks covering the same strings each count the work done on them outside the tasks",
         "The answer passes skipArchiving so that a task-mode run does not overwrite the tasks' Actual cost",
         "The answer does not add a project's whole AI bill to the release figure"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "translation-cost-repeat-in-task",
+      "prompt": "Lena approved a batch of German strings last month. Early this month we created a proofreading task with those strings for her, she approved them again in the task, and now this month's Translation cost and the task's report both show those approvals, on top of last month's. Did we pay twice by mistake? Earlier she had two tasks open at once on the same strings and was paid only once there.",
+      "expected_output": "Not a mistake. An open task pays its assignee once more for a string they had translated or approved before the task was created, as if the source had changed, so Lena's approvals from last month stay in last month's report and the repeats she saved in the task count in this month's report and in the task's report. The repeat comes only from work saved in the Editor opened from the task while it is To Do or In Progress and assigns her the string; approving again in the same task adds nothing. A task pays the repeat only when it was created after her last paid record of the string, so tasks created before her save in either of them share one repeat, while a task created after that save pays again. There is no setting to turn it off. Contribution raw data shows each repeat as a second record of hers on the string with the task in taskId.",
+      "expectations": [
+        "The answer says the second payment is by design: a task pays its assignee once more for a string they worked on before the task was created",
+        "The answer says the repeat counts both in the task's report and in the report for the period in which it was saved",
+        "The answer explains that tasks created before her save in either of them share one repeat, while a task created after that save pays again",
+        "The answer does not offer a setting to turn the repeat off, and points to Contribution raw data (taskId) to find the repeats",
+        "The answer explains the report directly instead of triaging it: the explanation is not framed as a rung, and a rung or an app appears only for a part of the question the report cannot answer"
       ]
     }
   ]

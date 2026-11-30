@@ -66,7 +66,7 @@ A request for a figure from Crowdin data (what we spent, a price per word, a bre
 | Report | The date that puts something into the period |
 |---|---|
 | Cost estimate | the string was added or its source last changed |
-| Translation cost | the person's first save of a translation for that string; the approver's first approval |
+| Translation cost | the person's first save of a translation for that string; the approver's first approval; a repeat a task paid, its save in that task |
 | Auto-Translation accuracy | the auto-translation was created, or last edited in place |
 | Translator accuracy | the person's translation was created, or last edited in place |
 | Task usage | the task was created; the Resolved line uses the task's resolved date (set when it is first marked Done or Closed, or entered on the task) |

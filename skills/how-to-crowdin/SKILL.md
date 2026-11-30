@@ -145,7 +145,7 @@ Each row is a problem family: the pain in the user's terms, the cheapest rung th
 | Pay translators and proofreaders for their work | 1 | Translation cost report per member and language, with rates and Net Rate Schemes; payouts are apps |
 | What a word cost us; spend or price per word by workspace, project, language, member, workflow or release | 2 | Translation cost with confirmed rates, computed as `references/reports/translation-cost-figures.md` says |
 | Proofreading versus translation spend; is proofreading worth it | 2 | Translation cost per language next to the accuracy reports, as `references/reports/translation-cost-figures.md` says (Proofreading against translation) |
-| What several translators on one string, or source changes, cost us | 2 | No report gives it: an estimate rebuilt from Contribution raw data, as `references/reports/contribution-raw-data.md` says |
+| What several translators on one string, repeats in tasks, or source changes cost us | 2 | No report gives it: an estimate rebuilt from Contribution raw data, as `references/reports/contribution-raw-data.md` says |
 | How much time do translators spend | 1 | Time Spent report, fed by time logged in task comments; automatic timing in the editor is an app |
 | We are new and do not know if the project is set up right | 1 | Project Advisors tab lists what is missing; a checklist against the user's own goals is connector |
 | Run Crowdin by asking an assistant instead of clicking | 2 | This is the mechanism: Crowdin MCP Server for an outside assistant, the AI assistant built into Crowdin for one inside it |
