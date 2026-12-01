@@ -1,6 +1,6 @@
 ---
 name: create-app
-description: Build a Crowdin app end to end and leave the user with a published app they can click - scaffold it with @crowdin/serverless-apps-cli, write the UI with @crowdin/serverless-apps-sdk, publish it into their Crowdin or Crowdin Enterprise organization, and open it for them. Reach for this whenever someone wants something of their own inside the Crowdin UI - a panel in the translation editor, a tool or report in a project, a page in the organization menu, a dashboard over their projects - and also when they describe a localization chore they are tired of doing by hand. Covers phrasings like "create a Crowdin app", "add a tool to my Crowdin project", a bare "/create-app", and cases where the word "app" is never said. Also use it when a serverless Crowdin app already exists in the working directory and needs another module, a manifest change, or a republish. Not for the separate Crowdin CLI that syncs sources and translations through crowdin.yml.
+description: Build a Crowdin app end to end and leave the user with a published app they can click - scaffold it with @crowdin/serverless-apps-cli, write the UI with @crowdin/serverless-apps-sdk, publish it into their Crowdin or Crowdin Enterprise organization, and open it for them. Reach for this whenever someone wants something of their own inside the Crowdin UI - a panel in the translation editor, a tool or report in a project, a page in the organization menu, a dashboard over their projects - or something that runs by itself: an MT engine, an event, a schedule - and also when they describe a localization chore they are tired of doing by hand. Covers phrasings like "create a Crowdin app", "add a tool to my Crowdin project", a bare "/create-app", and cases where the word "app" is never said. Also use it when a serverless Crowdin app already exists in the working directory and needs another module, a manifest change, or a republish. Not for the separate Crowdin CLI that syncs sources and translations through crowdin.yml.
 ---
 
 # Create a Crowdin app
@@ -16,6 +16,8 @@ When their request runs past what the platform allows, that is your problem to s
 ## What you are actually building
 
 A frontend-only React bundle that Crowdin loads into an iframe inside its own UI. There is no backend and no token in the app: the host executes Crowdin REST calls and keeps the app's persisted records ([Crowdin Storage](#when-the-app-needs-to-remember-something)) for you, under the session of whoever opened the app, limited to the scopes the manifest declares.
+
+That covers almost every request. The exception is a **server-side app** - an app with server-side code that Crowdin hosts for the user - for a chore whose result cannot be a page they open; [when the platform says no](#when-the-platform-says-no) has the test. It takes the same build sequence from another template, and [references/server-side.md](references/server-side.md) has what differs. A working directory with no `manifest.json` whose `package.json` depends on `@crowdin/app-project-module` already holds one: read that page before running anything.
 
 ## Where the facts come from
 
@@ -66,7 +68,7 @@ If they send nothing, the CLI's own state file holds the edition after login: `~
 
 ## Ask sparingly, and only in their words
 
-**Derive, do not ask:** who the user is, what data the app touches, the `scopes` (an output of the green gate, not an input to the brief - [scopes.md](references/scopes.md)), the edition and project (from their link), editor `modes` (declare **every mode the docs list** by default, so the panel is there wherever the user happens to be working - narrow it only if they ask, because a module is simply absent from any mode its manifest omits and the user has no way to know why), and a sensible app name. The template is fixed: always `projects-dashboard-cli`.
+**Derive, do not ask:** who the user is, what data the app touches, the `scopes` (an output of the green gate, not an input to the brief - [scopes.md](references/scopes.md)), the edition and project (from their link), editor `modes` (declare **every mode the docs list** by default, so the panel is there wherever the user happens to be working - narrow it only if they ask, because a module is simply absent from any mode its manifest omits and the user has no way to know why), and a sensible app name. The template is fixed: `client-side-base`, or `server-side-base` for a server-side app.
 
 **State, do not ask:** put everything you derived into a short brief and let them correct it. Write it in the language they wrote to you in, and in plain words - "a panel on the right in the editor, next to the string", never "editor-right-panel, modes translate/review". A list of claims is easier to object to than a list of questions.
 
@@ -104,7 +106,9 @@ Three things a frontend-only app genuinely cannot do:
 - **Be called from outside.** Webhooks, schedules, emails, and the platform extension points Crowdin invokes over HTTP (`custom-mt`, `custom-file-format`, `ai-provider`, `external-qa-check` and friends - not even valid module types here). A closed tab is listening to nothing.
 - **Outlive the tab.** A few megabytes of file processing in the browser is fine; hundreds are not.
 
-**A no is never the end of the run.** The user came with a real chore and cannot act on "this needs a backend". Deliver the part that works and name the trade-off in one plain sentence:
+**Check the server-side route before saying no.** A [server-side app](references/server-side.md) is the answer when Crowdin has to call the app (their own MT engine, a file format Crowdin does not read), when the work has to happen with nobody at the screen (on an event or a schedule), or when another system's content has to sync with a project as files. It is the wrong answer when Crowdin already does the thing: look first in Crowdin's own settings (MT engines, webhooks, notifications) and in the [Crowdin Store](https://store.crowdin.com/), and walk them through turning that on. When a page would do and they would also like the result to arrive on its own, put both in the brief with [what the server-side app costs them](references/server-side.md#what-it-costs-the-user) and recommend the one their words lean to.
+
+**A no is never the end of the run.** The user came with a real chore and cannot act on "this needs a backend". When the server-side route does not fit or they turn it down, deliver the part that works and name the trade-off in one plain sentence:
 
 | They asked for | Give them |
 |---|---|
@@ -135,7 +139,7 @@ Say where the app will be created, in absolute terms, before creating it. Every 
 ### 1. Scaffold
 
 ```bash
-npx @crowdin/serverless-apps-cli@latest create <name> --template projects-dashboard-cli --yes
+npx @crowdin/serverless-apps-cli@latest create <name> --template client-side-base --yes
 cd <name>
 ```
 
@@ -143,7 +147,7 @@ Both flags matter: without them the CLI waits on an interactive picker that hang
 
 Give `create` a command timeout of five minutes or more and let it finish: it installs the dependencies and builds the app, and a run killed by a timeout may not manage to clean up after itself.
 
-**Always `projects-dashboard-cli`.** The template is not a decision to weigh and not worth a question. With it the CLI owns the whole toolchain - Vite, Tailwind, Lingui, Biome, the base tsconfig - so everything downstream works as described here. `projects-dashboard-standalone` hands the build back to the app and every later problem with it becomes yours; pick it only if the user explicitly asks to own the build.
+**Always `client-side-base`,** or `server-side-base` for a [server-side app](references/server-side.md). The template is not a decision to weigh and not worth a question. With it the CLI owns the whole toolchain - Vite, Tailwind, Lingui, Biome, the base tsconfig - so everything downstream works as described here.
 
 `create` installs the dependencies, builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. It is all or nothing: when a step fails it prints the error, removes the folder it made and registers nothing, so fix the cause and run the same command again. The exception is a registration Crowdin did not confirm: the folder stays, because the app may exist, and the message says how to check it (`list`) and link it (`link --app-id`) - do that rather than run `create` again, which would register a second app. When it installs with npm or bun instead of pnpm it says so, and the lockfile it leaves tells a later session the same; run every `pnpm <script>` on this page through that manager instead (`npm run typecheck`). From here run the CLI inside the app directory as `npx @crowdin/serverless-apps-cli <command>`, without a version: npx then runs the copy the app pins in `node_modules`, so the toolchain matches it. Name the package every time - `crowdin-serverless-apps` is only the command's name, not a package on npm, so in a folder without `node_modules` npx would go looking for that name there. The CLI's own hints - `Next: ... crowdin-serverless-apps dev` after `create`, the `dev` tip after `preview` - are written for a person at a terminal; this page decides what you run.
 
@@ -265,3 +269,4 @@ Never ask for a token in chat. On a machine with no browser at all, `CROWDIN_PER
 - [references/sdk.md](references/sdk.md) - verified SDK snippets and the traps types do not catch
 - [references/scopes.md](references/scopes.md) - how `manifest validate` derives the scopes from the code, and what it cannot see
 - [references/cli.md](references/cli.md) - command and flag reference, env vars, what each command writes
+- [references/server-side.md](references/server-side.md) - the server-side app: what it costs the user, and what each step of the build sequence does differently

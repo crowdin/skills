@@ -29,7 +29,7 @@ What this page adds on top of the docs is the part that decides a run: where eac
 | `organization-menu-crowdsource` | `prepareOrganizationMenuCrowdsource` | Organization menu, crowdsourcing projects | - | opens directly, **Enterprise only** |
 | `project-menu-crowdsource` | `prepareProjectMenuCrowdsource` | Project menu, crowdsourcing projects | - | **Enterprise only**, needs a project that has a public URL |
 
-Only these 18 types exist in the manifest schema. Anything else (`custom-mt`, `custom-file-format`, `ai-provider`, `webhook`, `file-pre-import` and friends) belongs to classic apps with a backend, because Crowdin calls those over HTTP.
+Only these 18 types exist in the manifest schema. Anything else (`custom-mt`, `custom-file-format`, `ai-provider`, `webhook`, `file-pre-import` and friends) belongs to [server-side apps](server-side.md), because Crowdin calls those over HTTP.
 
 Two consequences worth planning around rather than discovering at the end:
 
