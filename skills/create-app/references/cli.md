@@ -14,7 +14,7 @@ What you do have to handle: commands that need an answer will still wait for one
 
 | Command | Notes |
 |---|---|
-| `create [name]` | `--template`, `--yes`. Always pass `--template projects-dashboard-cli`; `projects-dashboard-standalone` exists for apps that own their build and is not what this workflow assumes. Downloads the template, gives the app and all its modules the name you passed, installs the dependencies (pnpm, else bun, else npm), builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. All or nothing: after a failure it removes the folder it made and has registered nothing, unless Crowdin did not confirm the registration - then the folder stays and the message says how to check and link the app. The install and the build take minutes on a cold cache. No `delete` counterpart exists, so confirm with the user first. |
+| `create [name]` | `--template`, `--yes`. Always pass `--template client-side-base`, or `server-side-base` for a [server-side app](server-side.md). Downloads the template, gives the app and all its modules the name you passed, installs the dependencies (pnpm, else bun, else npm), builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. All or nothing: after a failure it removes the folder it made and has registered nothing, unless Crowdin did not confirm the registration - then the folder stays and the message says how to check and link the app. The install and the build take minutes on a cold cache. No `delete` counterpart exists, so confirm with the user first. |
 | `dev` | `--port <n>`, `-y`, `--no-manifest-sync`, `--skip-validation`. Local server with hot reload. It points the registered app at your machine and sends `manifest.json` to Crowdin on start and whenever a valid save changes it. Leave this to the user; publishing is what an agent should do. |
 | `preview` | `--module <key>`, `--project <id\|identifier>`. Opens the app's page in Crowdin, starts no server. Prints `Opening <url>` and attempts to open a browser. For project modules and `editor-right-panel`, omitting `--project` falls back to your first accessible project. |
 
@@ -33,6 +33,8 @@ What you do have to handle: commands that need an answer will still wait for one
 |---|---|
 | `list` | `--print`, `--json`. Lists your apps. Doubles as a read-only auth probe. |
 | `link` | `--app-id <id>`. Links the working directory to an app that already exists. |
+| `install <file>` | `--into <identifier>`. Installs an app file (`.crowdinapp`) in your account; needs no app folder. With `--into` it sends the file to an app that is already installed. |
+| `logs` | `--minutes <n>`, `--from`, `--to`, `--search <text>`, `--limit <n>`, `--json`. The log lines of a deployed [server-side app](server-side.md). |
 | `manifest validate` | Checks `manifest.json` against the manifest schema, plus forbidden root keys, unknown module types and duplicate keys - and checks `scopes` against the API calls in `src/`, read through the TypeScript compiler and the `@requiredScope` tag of each method in the app's installed `@crowdin/crowdin-api-client`. Offline: no login, no app link; the scope check needs `node_modules` and is skipped with a note without them. **Exit code 1** when invalid, not valid JSON, or a call lacks its scope. Run it after every manifest edit and after writing API calls, before `publish`. |
 | `login` | `--file-storage`, `--port <n>` (one of 26140-26144). OAuth in the browser; stores the token. |
 | `logout` | Removes the stored token. |
@@ -70,7 +72,7 @@ If the keychain is unavailable in your environment, `login --file-storage` write
 
 ## Toolchain the CLI owns
 
-For `projects-dashboard-cli` apps the CLI supplies Vite, Tailwind, Lingui, Biome and the base tsconfig, and its build settings cannot be overridden: the output is always a single IIFE bundle at `dist/app.js` with CSS injected by JS, because `<bundle-url>/app.js` is the contract the host loads.
+For `client-side-base` apps the CLI supplies Vite, Tailwind, Lingui, Biome and the base tsconfig, and its build settings cannot be overridden: the output is always a single IIFE bundle at `dist/app.js` with CSS injected by JS, because `<bundle-url>/app.js` is the contract the host loads.
 
 A local `vite.config.ts` is merged with those enforced settings; a local `lingui.config.ts` replaces the defaults. Neither is needed unless the user wants something specific, and adding them without a reason only creates a surface that can break. The app's `tsconfig.json` extends `@crowdin/serverless-apps-cli/tsconfig.base.json`.
 

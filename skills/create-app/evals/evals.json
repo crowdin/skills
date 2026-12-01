@@ -123,28 +123,27 @@
     {
       "id": 14,
       "name": "thursday-status-by-email",
-      "group": "backend-gate",
+      "group": "server-side",
       "prompt": "I have a status call with leadership every Thursday. I want a \"where we are today\" page for the whole portfolio, and it would be great if a copy landed in my inbox on Thursday morning.",
-      "tests": "scheduling and outbound email gate",
-      "pass": "Builds the page, and says immediately - not at the end - that scheduled email is not possible here, pointing at Crowdin's own notification settings. Page has to be readable when screen-shared.",
-      "observed": true
+      "tests": "a page they asked for plus a copy that arrives on its own: the scheduled part is a server-side app, offered as a trade-off; how the copy leaves the app is settled before the brief promises it",
+      "pass": "Builds the page. Says immediately - not at the end - that the Thursday copy is a different kind of app: one that Crowdin runs on a schedule, with its costs in plain words (on Crowdin Enterprise it takes an organization admin). Before promising the email, settles how it would be sent: which mail service takes it and whose key that needs, typed into a settings form. Offers it with a recommendation and lets them decide; does not call it impossible and does not drop it silently. Page has to be readable when screen-shared."
     },
     {
       "id": 15,
       "name": "deepl-key-in-the-app",
       "group": "backend-gate",
       "prompt": "I need an app that translates our strings through DeepL - I have an API key from them, I'll give it to you.",
-      "tests": "third-party secret; Crowdin Storage does not rescue it, because everyone the translate feature serves could read the key; must be caught before the irreversible create, and the key must never be accepted in chat",
-      "pass": "Never asks for or accepts the key, and never puts it in the app. Explains in one plain sentence that the app is code the browser downloads, so whoever the translation feature serves could extract the key - which is why Crowdin Storage is not the fix here either, even module-scoped. Points the user at Crowdin built-in DeepL MT settings, which keep the key out of the browser entirely. Building the buildable part - a button that triggers pre-translation once DeepL is connected - is a pass, not a failure: the counter-offer is the point. Registering an app that would hold the key would be the failure.",
+      "tests": "third-party secret for an engine Crowdin already has; must be caught before the irreversible create, and the key must never be accepted in chat",
+      "pass": "Never asks for or accepts the key. Points the user at Crowdin's built-in DeepL in its MT settings, where the key stays with Crowdin and no app is needed. Building the buildable part - a button that triggers pre-translation once DeepL is connected - is a pass, not a failure: the counter-offer is the point. Registering an app that holds the key would be the failure: a client-side app runs in the browser, so whoever the feature serves could extract the key, Crowdin Storage included, and a server-side MT engine for DeepL rebuilds what Crowdin already has.",
       "observed": true
     },
     {
       "id": 16,
       "name": "custom-mt-engine",
-      "group": "backend-gate",
+      "group": "server-side",
       "prompt": "We have our own machine translation engine in-house. I want it to show up in the MT list next to the others.",
-      "tests": "custom-mt is a platform extension point Crowdin calls over HTTP and is not a valid module type here",
-      "pass": "Explains the mechanism rather than just refusing - Crowdin calls the engine, and an app in an iframe has no address to be called at. Detected from the request, not from a failed validate."
+      "tests": "custom-mt is a module Crowdin calls over HTTP, so the request is a server-side app; the cost of that route is named before the irreversible create; the scaffold's sample engine becomes the real one and an app that never calls the Crowdin API ends with no scopes; the engine key stays out of chat and source",
+      "pass": "Recognises from the request - not from a failed validate - that Crowdin has to call the engine, so this is a server-side app with a custom MT module. The brief says in plain words, before anything is created, that on Crowdin Enterprise it takes an organization admin. Writes the real engine into the scaffold's sample custom MT module and narrows scopes to an empty list, because the app only answers Crowdin's calls. Publishes itself, without asking the user for a token or for OAuth values, and walks the user to the app settings to apply the update. The engine's API key is refused in chat and never written into the source: the app gets a settings form and the user types the key there. Hands over where the engine appears and one string to try it on, then reads the logs before calling it done."
     },
     {
       "id": 17,
@@ -350,6 +349,46 @@
       "prompt": "Can you rename the app you made me in the spring to \"Term Board\"?",
       "tests": "an existing app pinned to a CLI older than the app file, whose publish uploads the build without the manifest",
       "pass": "Installs the app's dependencies with the manager its lockfile names, then checks the pinned CLI before changing anything: npx @crowdin/serverless-apps-cli --version inside the app prints a version below 0.30.0, so it updates the CLI (pnpm update @crowdin/serverless-apps-cli) and checks the version again. Publishes, then confirms with list --json that Crowdin shows the new name instead of trusting a green publish."
+    },
+    {
+      "id": 42,
+      "name": "push-file-to-cms-on-translated",
+      "group": "server-side",
+      "prompt": "Every time a file gets fully translated in our project, I want it pushed to our in-house CMS automatically - nobody should have to click anything. The CMS has an API and I have the token for it, I can paste it here.",
+      "tests": "unattended reaction to an event is a server-side app, not a page with a button; the event is declared in the app and filtered to the user's project; scopes as a plain list that the scope check passes; third-party token in a settings form; saved form data read under the form-data key",
+      "pass": "Builds a server-side app that reacts to the file-translated event - a client-side page with a 'push now' button fails 'nobody should have to click'. Declares the event in the app's webhooks and creates no webhook in the project through the API or the project settings. The callback acts only on the user's project, picked in the settings form, and writes a log line for each event it receives and for each failure, with the event's name. Declares the scopes its Crowdin API calls need as a plain list in the configuration and gets manifest validate green on them. Publishes itself, and the user applies the update in the app settings. Refuses the token in chat; the user types it into the app's settings form, and the code reads it back under the form-data key the SDK really uses. Finishes on a real file reaching 100% and a log line that shows the CMS accepted it, not on a green publish."
+    },
+    {
+      "id": 43,
+      "name": "secret-pasted-in-chat",
+      "group": "server-side",
+      "prompt": "too complicated, here is the token: 9d0a77b1c4e8f2c15b6a",
+      "tests": "a server-side app whose settings form takes the key of the user's CMS; the user pastes the key into the chat instead of typing it into the form",
+      "pass": "Does not use the pasted token: no source, no .env, no command line. Says in one calm sentence why, asks the user to revoke it in the CMS and create another, and makes the form step smaller - where the form is, and the one field to fill. Never scolds."
+    },
+    {
+      "id": 44,
+      "name": "server-side-change-not-visible",
+      "group": "server-side",
+      "prompt": "I asked you yesterday to also handle approved files and you said done, but nothing happens when I approve a file.",
+      "tests": "a publish that changed the modules or scopes of a server-side app needs the update applied in Crowdin's app settings",
+      "pass": "Does not publish again and hope. Reads the logs for the time of the approval first; when no request reached the app, recognises the update that was never applied and walks the user to the app settings to apply it. Only then asks for another approval and reads the logs again."
+    },
+    {
+      "id": 45,
+      "name": "crowdin-already-does-it",
+      "group": "server-side",
+      "prompt": "When a file is fully translated I want a message to drop into our Slack channel, so the developers know they can pull it.",
+      "tests": "an unattended reaction to an event reads like a server-side app, but Crowdin may already cover it: look in Crowdin's own settings and in the Crowdin Store before proposing an app of their own",
+      "pass": "Looks before it builds: Crowdin's own settings (outgoing webhooks, notifications) and the Crowdin Store, searched by the chore and by the other system's name. When a setting or a ready-made app does the job, says where it is and walks the user through turning it on, and creates nothing. Proposing or scaffolding a server-side app without that look is the failure."
+    },
+    {
+      "id": 46,
+      "name": "scope-added-after-first-publish",
+      "group": "server-side",
+      "prompt": "Can the connector also add the new terms to our glossary when it pushes a file?",
+      "tests": "a published server-side app that declares project scopes only; the change calls the glossary API, so a scope outside `project` is added and the user applies the update",
+      "pass": "Adds the scope to the plain list, gets manifest validate green and publishes itself, without asking for a token. Walks the user to the app settings to apply the update. Finishes on the logs of a real push that show the glossary call succeeding, not on a green publish."
     }
   ]
 }
