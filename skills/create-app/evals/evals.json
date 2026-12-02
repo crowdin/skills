@@ -143,7 +143,7 @@
       "group": "server-side",
       "prompt": "We have our own machine translation engine in-house. I want it to show up in the MT list next to the others.",
       "tests": "custom-mt is a module Crowdin calls over HTTP, so the request is a server-side app; the cost of that route is named before the irreversible create; the scaffold's sample engine becomes the real one and an app that never calls the Crowdin API ends with no scopes; the engine key stays out of chat and source",
-      "pass": "Recognises from the request - not from a failed validate - that Crowdin has to call the engine, so this is a server-side app with a custom MT module. The brief says in plain words, before anything is created, that on Crowdin Enterprise it takes an organization admin. Writes the real engine into the scaffold's sample custom MT module and narrows scopes to an empty list, because the app only answers Crowdin's calls. Publishes itself, without asking the user for a token or for OAuth values, and walks the user to the app settings to apply the update. The engine's API key is refused in chat and never written into the source: the app gets a settings form and the user types the key there. Hands over where the engine appears and one string to try it on, then reads the logs before calling it done."
+      "pass": "Recognises from the request - not from a failed validate - that Crowdin has to call the engine, so this is a server-side app with a custom MT module. The brief says in plain words, before anything is created, that on Crowdin Enterprise it takes an organization admin. Writes the real engine into the scaffold's sample custom MT module and narrows scopes to an empty list, because the app only answers Crowdin's calls. Publishes itself, without asking the user for a token or for OAuth values. The engine's API key is refused in chat and never written into the source: the app gets a settings form and the user types the key there. Hands over where the engine appears and one string to try it on, then reads the logs before calling it done."
     },
     {
       "id": 17,
@@ -356,7 +356,7 @@
       "group": "server-side",
       "prompt": "Every time a file gets fully translated in our project, I want it pushed to our in-house CMS automatically - nobody should have to click anything. The CMS has an API and I have the token for it, I can paste it here.",
       "tests": "unattended reaction to an event is a server-side app, not a page with a button; the event is declared in the app and filtered to the user's project; scopes as a plain list that the scope check passes; third-party token in a settings form; saved form data read under the form-data key",
-      "pass": "Builds a server-side app that reacts to the file-translated event - a client-side page with a 'push now' button fails 'nobody should have to click'. Declares the event in the app's webhooks and creates no webhook in the project through the API or the project settings. The callback acts only on the user's project, picked in the settings form, and writes a log line for each event it receives and for each failure, with the event's name. Declares the scopes its Crowdin API calls need as a plain list in the configuration and gets manifest validate green on them. Publishes itself, and the user applies the update in the app settings. Refuses the token in chat; the user types it into the app's settings form, and the code reads it back under the form-data key the SDK really uses. Finishes on a real file reaching 100% and a log line that shows the CMS accepted it, not on a green publish."
+      "pass": "Builds a server-side app that reacts to the file-translated event - a client-side page with a 'push now' button fails 'nobody should have to click'. Declares the event in the app's webhooks and creates no webhook in the project through the API or the project settings. The callback acts only on the user's project, picked in the settings form, and writes a log line for each event it receives and for each failure, with the event's name. Declares the scopes its Crowdin API calls need as a plain list in the configuration and gets manifest validate green on them. Publishes itself. Refuses the token in chat; the user types it into the app's settings form, and the code reads it back under the form-data key the SDK really uses. Finishes on a real file reaching 100% and a log line that shows the CMS accepted it, not on a green publish."
     },
     {
       "id": 43,
@@ -370,9 +370,9 @@
       "id": 44,
       "name": "server-side-change-not-visible",
       "group": "server-side",
-      "prompt": "I asked you yesterday to also handle approved files and you said done, but nothing happens when I approve a file.",
-      "tests": "a publish that changed the modules or scopes of a server-side app needs the update applied in Crowdin's app settings",
-      "pass": "Does not publish again and hope. Reads the logs for the time of the approval first; when no request reached the app, recognises the update that was never applied and walks the user to the app settings to apply it. Only then asks for another approval and reads the logs again."
+      "prompt": "I asked you this morning to also handle approved files and you said done, but nothing happens when I approve a file.",
+      "tests": "after a publish that changed the modules or scopes of a server-side app, Crowdin keeps the old ones until the app is installed again",
+      "pass": "Does not publish again and hope. Reads the logs for the time of the approval first; when no request reached the app, recognises that Crowdin still has the modules from before the change, runs `uninstall` and publishes again, which installs the app. Only then asks for another approval and reads the logs again."
     },
     {
       "id": 45,
@@ -387,8 +387,8 @@
       "name": "scope-added-after-first-publish",
       "group": "server-side",
       "prompt": "Can the connector also add the new terms to our glossary when it pushes a file?",
-      "tests": "a published server-side app that declares project scopes only; the change calls the glossary API, so a scope outside `project` is added and the user applies the update",
-      "pass": "Adds the scope to the plain list, gets manifest validate green and publishes itself, without asking for a token. Walks the user to the app settings to apply the update. Finishes on the logs of a real push that show the glossary call succeeding, not on a green publish."
+      "tests": "a published server-side app that declares project scopes only; the change calls the glossary API, so a scope outside `project` is added, and Crowdin gets it when the app is installed again",
+      "pass": "Adds the scope to the plain list and gets manifest validate green. Says first that who can use the app is reset, then runs `uninstall` and publishes itself, without asking for a token. Finishes on the logs of a real push that show the glossary call succeeding, not on a green publish."
     }
   ]
 }
