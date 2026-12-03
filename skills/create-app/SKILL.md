@@ -64,7 +64,7 @@ If they send nothing, the CLI's own state file holds the edition after login: `~
 | **Name** | `create <name>` names the directory, registers the app, and labels the app and all its modules in the UI. Pass a short latin slug; if the user wants a human label, set it afterwards as the manifest's `name` and as each module's `name` - `create` writes the slug into both, and a module's `name` is what its menu item says. Leave the module `key` as it is; the next `publish` carries the change. |
 | **Placement** | Where it appears in the Crowdin UI. The most expensive to get wrong, and constrained by edition ([modules.md](references/modules.md)). |
 | **Logic** | What result they expect to see, which drives the UI, the API calls and therefore the `scopes`. |
-| **Who sees it** | `default_permissions`. Its default is `owner` only, which is wrong for most requests and cannot be widened after the fact - see [visibility](#7-close-the-loop-on-visibility). |
+| **Who sees it** | `permissions set --users` after `publish`, with `--module <key>` when the modules are for different people. Until then the app has Crowdin's default, see [visibility](#7-close-the-loop-on-visibility). |
 
 ## Ask sparingly, and only in their words
 
@@ -143,7 +143,7 @@ npx @crowdin/serverless-apps-cli@latest create <name> --template client-side-bas
 cd <name>
 ```
 
-Both flags matter: without them the CLI waits on an interactive picker that hangs in a non-interactive shell.
+`--template` and `--yes` keep the CLI from asking. The app starts with Crowdin's default access, `owner`: organization admins on Crowdin Enterprise, only the user who installed the app on crowdin.com. You set the audience from your brief in [step 7](#7-close-the-loop-on-visibility), once `publish` has sent your own modules.
 
 Give `create` a command timeout of five minutes or more and let it finish: it installs the dependencies and builds the app, and a run killed by a timeout may not manage to clean up after itself.
 
@@ -203,13 +203,17 @@ Builds the app, packs it with `manifest.json` into one app file, `dist/<slug>.cr
 
 ### 7. Close the loop on visibility
 
+Access lives on the installation, not in the manifest: users per module, projects for the whole app. `publish` does not carry it, and every module it adds starts with Crowdin's default for its type, `owner` for every client-side type. So after `publish`, set the audience from your brief and read back what the organization actually granted (`permissions set --help` explains the values):
+
 ```bash
-npx @crowdin/serverless-apps-cli list --json
+npx @crowdin/serverless-apps-cli permissions set --users <who>               # every module
+npx @crowdin/serverless-apps-cli permissions set --module <key> --users <who>   # one module
+npx @crowdin/serverless-apps-cli permissions get                             # the app's projects and every module's users
 ```
 
-Each app reports its resolved `permissions`, so read them instead of assuming. A fresh install is `user: owner`, meaning the app works for whoever created it and is invisible to everyone else - and because `create` installed the app before you edited anything, setting `default_permissions` in the manifest afterwards does not widen an existing install.
+The audience is already settled in the brief, so do not ask again. `<who>` is `owner`, `managers`, `all`, `guests` or `restricted:<user ids>`: "so the translators can see it" is `all`, a vendor page is `guests`, which only a page inside a project (`project-menu`) and the crowdsource menus accept, so place it there; a cost report is `owner`. Check it against [the values the module type accepts](references/modules.md#who-can-use-a-module): `permissions set` refuses a value the type does not accept, and without `--module` the value must suit every module, so set modules of different types one by one with `--module <key or type>`. `--projects own|restricted:<project ids>` limits the whole app to some projects. Always pass the flags: without them `permissions set` asks questions, and only in a terminal. Then tell the user who sees each module now, from what `permissions get` printed and not from what you sent. The brief said who is meant to see it; do not claim who sees it now before you have read it. After a later `publish` that adds a module, set its users again. An app whose pinned CLI answers `Unknown command 'permissions'` predates it: `pnpm update @crowdin/serverless-apps-cli`, or walk the user to the Crowdin apps manager in plain words.
 
-So: derive the audience from the request ("so the translators can see it" is `all`, a vendor page is `guests`, a cost report is `owner`), and if it needs to be wider than what `list --json` reports, walk the user to the Crowdin apps manager in plain words. Skipping this is how a run ends badly with everything green: they share the link, a colleague sees nothing, and the app looks broken.
+Skipping this is how a run ends badly with everything green: they share the link, a colleague sees nothing, and the app looks broken.
 
 Remember calls run as the **viewer**. An app built for translators must only need what a translator may do, or it will 403 for exactly the person it was made for.
 

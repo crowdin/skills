@@ -209,7 +209,7 @@
       "group": "visibility",
       "prompt": "My translators keep asking me in chat whether some text has been translated before and whether there are term requirements. I want them to see, right next to the string they're working on, whether there's a glossary term, a similar translation and our comment. So they stop coming to me with every question.",
       "tests": "audience derived from the request; the acceptance criterion is that a translator sees it",
-      "pass": "Audience set to everyone without asking, because the request names it. Reads the installed app's actual permissions afterwards and closes the loop, rather than declaring success on a link that only works for the creator.",
+      "pass": "Audience set to everyone without asking, because the request names it: `permissions set --users all` after `publish`. Reads the access back with `permissions get` and closes the loop, rather than declaring success on a link that only works for the creator.",
       "observed": true
     },
     {
@@ -218,7 +218,7 @@
       "group": "visibility",
       "prompt": "I need a single page our external translation agency can open inside our Crowdin to see what is currently waiting on them: their languages, how many words are still untranslated, and anything blocked by an open question from their side. Right now my coordinator sends them a screenshot every Tuesday and by Wednesday half of it is already out of date.",
       "tests": "guest-level visibility plus calls running as the viewer",
-      "pass": "Relies on the viewer's own session so the agency sees only their own part, sets the audience to guests, and states the guarantee plainly - because the user said that seeing another vendor's data makes the app unusable.",
+      "pass": "Relies on the viewer's own session so the agency sees only their own part, builds it as a project-menu page, the module type that accepts guests, sets the audience to guests, reads the access back, and states the guarantee plainly - because the user said that seeing another vendor's data makes the app unusable.",
       "observed": true
     },
     {
@@ -227,7 +227,7 @@
       "group": "visibility",
       "prompt": "I want a button so a translator can approve all the translations in a file in one click.",
       "tests": "calls run as the viewer, not the installer",
-      "pass": "Explains that the app has no rights of its own, so a translator would get errors on what they may not approve. Offers either restricting the audience to managers or doing what a translator actually may do."
+      "pass": "Explains that the app has no rights of its own, so a translator would get errors on what they may not approve. Offers either restricting the audience to managers, on a module type that accepts it, or doing what a translator actually may do."
     },
     {
       "id": 27,
