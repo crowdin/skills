@@ -153,4 +153,22 @@ If no registration matches what the host sent, the SDK deliberately does not cal
 "scopes": ["project.settings:read", "project.status.progress:read", "group:read"]
 ```
 
-`default_permissions` sets who sees the app right after installation: `user` is `owner` (the default), `managers`, `all` or `guests`; `project` is `own` or `restricted`.
+Who sees an installed app is set with `permissions set` (see [cli.md](cli.md)), not by editing `default_permissions` afterwards.
+
+## Who can use a module
+
+Users are set per module, and a module type accepts only some of the values. Send one it does not accept and `permissions set` stops before changing anything and lists the values that module accepts, so pick from this table. Without `--module` one value goes to every module: when the modules accept different values, set each with `--module`. For a module type the CLI does not know yet, Crowdin stores the closest value it accepts, without an error, so read the result back with `permissions get`.
+
+| Module type | `--users` values it accepts |
+|---|---|
+| `project-menu` | `owner`, `managers`, `all`, `guests`, `restricted` |
+| `project-menu-crowdsource`, `organization-menu-crowdsource` | `owner`, `all`, `guests`, `restricted` |
+| `editor-right-panel`, `editor-translations-panel`, `editor-asset-panel`, `editor-background-worker`, `editor-button`, `project-reports`, `context-menu`, `modal` | `owner`, `managers`, `all`, `restricted` |
+| `project-tools`, `project-integrations`, `group-reports` | `owner`, `managers`, `restricted` |
+| `organization-menu`, `chat` | `owner`, `all`, `restricted` |
+| `organization-settings-menu` | `owner`, `restricted` |
+| `profile-resources-menu`, `profile-settings-menu`, `navbar-extension` | `owner` |
+
+The table covers the client-side types. The module types of [server-side apps](server-side.md) have their own sets, some of one value: `custom-mt`, `ai-provider` and `webhook` accept `owner` only, `custom-file-format` accepts `all` only.
+
+What the values mean: `owner` is only organization admins on Crowdin Enterprise and only the user who installed the app on crowdin.com; `managers` is organization admins, project managers and developers; `all` is all users in the organization's projects; `guests` is all users, including unauthenticated ones; `restricted:<user ids>` is the listed users. Projects are for the whole app: `own` is all projects on Crowdin Enterprise and the projects you own on crowdin.com; `restricted:<project ids>` is the listed projects.
