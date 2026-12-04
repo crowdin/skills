@@ -50,7 +50,16 @@ A module with a page, such as a project tool, a menu page or an editor panel, ge
 
 - **The page is the default export of `ui/<name>.tsx`**, the name in lowercase letters, digits and hyphens. Shared components go in a folder of `ui`. The module takes the page as `uiPath: "ui/<name>"`, and `build` and `publish` build it: there is no `src/index.tsx` and no `prepare*` call.
 - **`useCrowdinContext`, `useTheme`, `useCrowdinEvent` and `appFetch` come from `@crowdin/app-project-module/ui`.** There is no `AppUiProvider`, and of `@crowdin/serverless-apps-sdk` only the `ui` components work here.
-- **Data comes from a route of the app**, in the `setup` option: the page calls it with `appFetch("/api/<route>")`, and the route checks the caller with `crowdinApp.establishCrowdinConnection`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
+- **Data comes from a route of the app**, in the `setup` option. The page calls it with `appFetch("/api/<route>")`, and the route checks the caller:
+
+  ```ts
+  const { context, client } = await crowdinApp.establishCrowdinConnection({
+    authRequest: req as unknown as CrowdinClientRequest, // type from @crowdin/app-project-module
+    moduleKey: `${env.APP_IDENTIFIER}-tools`,
+  });
+  ```
+
+  `moduleKey` is the key of the module whose page calls the route, as the app's `/manifest.json` lists it. Do not set `key` on a module. The call throws when the JWT is missing, expired or from another module: answer `401`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
 - **The text has no translation catalogs.** Write it without Lingui macros.
 - **A settings form, and any field that takes a key, stays a form the SDK draws**, as the rule for a third-party key above says.
 
