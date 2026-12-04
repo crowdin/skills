@@ -42,6 +42,8 @@ What the docs do not tell you:
 - **An email goes through a mail service of theirs.** The app has none of its own. Before the brief promises one, settle which service sends it and whose key that takes; the key goes in the settings form.
 - **Read saved form data under the right key**: `form-data-<organization id>`, with `-<project id>` appended for a module that lives in a project, both numeric. `crowdinApp.getMetadata` reads it, and the `setup` option of `createCloudflareWorker` hands a callback `crowdinApp`.
 - **Declare events in `webhooks` and let Crowdin subscribe.** Each `webhooks` entry is a module of the app. A webhook made through the API or in a project's settings is refused by the app. Events come from every project the app can reach, so "only in our mobile project" is a filter in the callback. Crowdin sends an event once and waits 30 seconds for the answer, so for long work the callback saves what the event needs and a scheduled job does the rest. Log each event's name and project as the callback's first statement: `logs` shows a request only as one line with its status.
+- **Editor `modes` are `translate`, `comfortable`, `side-by-side`, `multilingual`, `review` and `assets`.** The SDK's `EditorMode` also has `proofread`: Crowdin refuses to install an app that declares it.
+- **For string-based projects, set `stringBasedAvailable: true`.** Without it the app is missing from those projects, with no error anywhere.
 - **It is still a server with limits.** A request or a scheduled run gets 30 seconds of CPU time, and a scheduled job runs once a minute at most, on UTC time.
 
 ## A page in `ui`
@@ -59,7 +61,8 @@ A module with a page, such as a project tool, a menu page or an editor panel, ge
   });
   ```
 
-  `moduleKey` is the key of the module whose page calls the route, as the app's `/manifest.json` lists it. Do not set `key` on a module. The call throws when the JWT is missing, expired or from another module: answer `401`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
+  `moduleKey` is the key of the module whose page calls the route. For the only module of its type it is `<identifier>-` and a suffix: `tools` for `projectTools`, `editor-panels` for `editorRightPanel`, `resources` for `organizationMenu`, `project-menu` for `projectMenu`, and the option's kebab-case name for the other menus and reports, such as `project-reports` or `profile-resources-menu`. A `modal`, `chat` or `contextMenu` entry adds its index to that name even when it is the only one: `modal-0`. The app's `/manifest.json` lists every key. Do not set `key` on a module. The call throws when the JWT is missing, expired or from another module: answer `401`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
+- **An editor panel learns the string from `useCrowdinEvent("string.change", handler)`.** The event comes when the user moves to a string, not when the panel opens: until then the panel shows a line that asks them to pick one.
 - **The text has no translation catalogs.** Write it without Lingui macros.
 - **A settings form, and any field that takes a key, stays a form the SDK draws**, as the rule for a third-party key above says.
 
