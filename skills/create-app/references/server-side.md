@@ -20,7 +20,7 @@ The app's settings are under the profile picture, **Settings**, **Apps** on crow
 | Step | In a server-side app |
 |---|---|
 | 1. Scaffold | `--template server-side-base`, with a timeout of ten minutes: `create` also deploys the sample app, and installs nothing in Crowdin. Then read the `CLAUDE.md` in the folder: it is the authority on the folder's commands and files. |
-| 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`. The logo is `public/logo.png` |
+| 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`, and the page of a module as [a page in `ui`](#a-page-in-ui). The logo is `public/logo.png` |
 | 5. Green gate | `pnpm typecheck` and `manifest validate`, which here checks `scopes` in `src/index.ts` against the Crowdin API calls |
 | 6. Publish | The same command. The first publish installs the app in Crowdin. Then fetch `/manifest.json` at the `APP_BASE_URL` of `.env`: it has to list the modules and scopes you wrote. When a later change touches the modules or scopes, run `uninstall` before that publish, which then installs the app again: without it Crowdin keeps the old ones. `uninstall` also removes what the user set up for the app in Crowdin, such as who can use it, so tell them first and do step 7 again |
 | 7. Visibility | `list --json` reports no permissions for a server-side app: for a wider audience, walk the user to the app's settings |
@@ -30,7 +30,7 @@ A command that stops says why and what to do next: follow that message. After `c
 
 ## Write the app
 
-`src/index.ts` is the whole app: one configuration object, and modules are properties of it. For what exists, read the page of the module in the [SDK docs](https://crowdin.github.io/app-project-module/modules/), and take the exact fields from the types in `node_modules/@crowdin/app-project-module/out/modules/`. They also teach people to host an app themselves; take the code and skip the hosting, because the database, the file storage, the schedule and the deploy are Crowdin's here.
+`src/index.ts` is the whole app: one configuration object, and modules are properties of it. For what exists, find the module and its configuration key in the [module reference](https://crowdin.github.io/app-project-module/modules/), read the page it links to, and take the exact fields from the type of its key in `ClientConfig`, in `node_modules/@crowdin/app-project-module/out/types.d.ts`. They also teach people to host an app themselves; take the code and skip the hosting, because the database, the file storage, the schedule and the deploy are Crowdin's here.
 
 What the docs do not tell you:
 
@@ -43,6 +43,16 @@ What the docs do not tell you:
 - **Read saved form data under the right key**: `form-data-<organization id>`, with `-<project id>` appended for a module that lives in a project, both numeric. `crowdinApp.getMetadata` reads it, and the `setup` option of `createCloudflareWorker` hands a callback `crowdinApp`.
 - **Declare events in `webhooks` and let Crowdin subscribe.** Each `webhooks` entry is a module of the app. A webhook made through the API or in a project's settings is refused by the app. Events come from every project the app can reach, so "only in our mobile project" is a filter in the callback. Crowdin sends an event once and waits 30 seconds for the answer, so for long work the callback saves what the event needs and a scheduled job does the rest. Log each event's name and project as the callback's first statement: `logs` shows a request only as one line with its status.
 - **It is still a server with limits.** A request or a scheduled run gets 30 seconds of CPU time, and a scheduled job runs once a minute at most, on UTC time.
+
+## A page in `ui`
+
+A module with a page, such as a project tool, a menu page or an editor panel, gets a React page written as [step 3](../SKILL.md#3-write-the-ui) says, with the components of [the UI kit](sdk.md#the-ui-kit). These are the differences:
+
+- **The page is the default export of `ui/<name>.tsx`**, the name in lowercase letters, digits and hyphens. Shared components go in a folder of `ui`. The module takes the page as `uiPath: "ui/<name>"`, and `build` and `publish` build it: there is no `src/index.tsx` and no `prepare*` call.
+- **`useCrowdinContext`, `useTheme`, `useCrowdinEvent` and `appFetch` come from `@crowdin/app-project-module/ui`.** There is no `AppUiProvider`, and of `@crowdin/serverless-apps-sdk` only the `ui` components work here.
+- **Data comes from a route of the app**, in the `setup` option: the page calls it with `appFetch("/api/<route>")`, and the route checks the caller with `crowdinApp.establishCrowdinConnection`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
+- **The text has no translation catalogs.** Write it without Lingui macros.
+- **A settings form, and any field that takes a key, stays a form the SDK draws**, as the rule for a third-party key above says.
 
 ## Afterwards
 
