@@ -14,7 +14,7 @@ What you do have to handle: commands that need an answer will still wait for one
 
 | Command | Notes |
 |---|---|
-| `create [name]` | `--template`, `--yes`. Always pass `--template client-side-base`, or `server-side-base` for a [server-side app](server-side.md). Downloads the template, gives the app and all its modules the name you passed, installs the dependencies (pnpm, else bun, else npm), builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. All or nothing: after a failure it removes the folder it made and has registered nothing, unless Crowdin did not confirm the registration - then the folder stays and the message says how to check and link the app. The install and the build take minutes on a cold cache. Confirm with the user first. |
+| `create [name]` | `--template`, `--yes`. Always pass `--template client-side-base`, or `server-side-base` for a [server-side app](server-side.md). Downloads the template, gives the app and all its modules the name you passed, installs the dependencies (pnpm, else bun, else npm), builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. All or nothing: after a failure it removes the folder it made and has registered nothing, unless Crowdin did not confirm the registration - then the folder stays and the message says how to check and link the app. The install and the build take minutes on a cold cache. The app starts with Crowdin's default access; `permissions set` changes it. Confirm with the user first. |
 | `dev` | `--port <n>`, `-y`, `--no-manifest-sync`, `--skip-validation`. Local server with hot reload. It points the registered app at your machine and sends `manifest.json` to Crowdin on start and whenever a valid save changes it. Leave this to the user; publishing is what an agent should do. |
 | `preview` | `--module <key>`, `--project <id\|identifier>`. Opens the app's page in Crowdin, starts no server. Prints `Opening <url>` and attempts to open a browser. For project modules and `editor-right-panel`, omitting `--project` falls back to your first accessible project. |
 
@@ -36,6 +36,8 @@ What you do have to handle: commands that need an answer will still wait for one
 | `install <file>` | `--into <identifier>`. Installs an app file (`.crowdinapp`) in your account; needs no app folder. With `--into` it sends the file to an app that is already installed. |
 | `uninstall` | Removes the app from Crowdin, and with it what was set up for the app there, such as who can use it. |
 | `logs` | `--minutes <n>`, `--from`, `--to`, `--search <text>`, `--limit <n>`, `--json`. The log lines of a deployed [server-side app](server-side.md). |
+| `permissions get` | `--json`. Prints the installation's access: the app's projects and every module's users (JSON keys `project` and `modules[].user`). `permissions` alone prints help. |
+| `permissions set` | `--users <owner\|managers\|all\|guests\|restricted:ids>`, `--projects <own\|restricted:ids>`, `--module <key or type>`. `--users` changes every module's users, or one module's with `--module`; `--projects` changes the app's projects and cannot go with `--module`. Both flags together go in one request. Without flags it asks what to change, in a terminal only, so pass the flags. |
 | `manifest validate` | Checks `manifest.json` against the manifest schema, plus forbidden root keys, unknown module types and duplicate keys - and checks `scopes` against the API calls in `src/`, read through the TypeScript compiler and the `@requiredScope` tag of each method in the app's installed `@crowdin/crowdin-api-client`. Offline: no login, no app link; the scope check needs `node_modules` and is skipped with a note without them. **Exit code 1** when invalid, not valid JSON, or a call lacks its scope. Run it after every manifest edit and after writing API calls, before `publish`. |
 | `login` | `--file-storage`, `--port <n>` (one of 26140-26144). OAuth in the browser; stores the token. |
 | `logout` | Removes the stored token. |
@@ -47,6 +49,7 @@ A published app that does not show up usually means Crowdin is still on an older
 - `publish` uploads `manifest.json` and the build together, so `modules`, `scopes`, `name`, `logo` and the rest change on Crowdin with each `publish` and not before. `list --json` shows the manifest Crowdin holds.
 - `dev` sends the manifest on start and whenever a valid save changes it, and points Crowdin at your machine; `publish` points it back at the upload.
 - Neither command rewrites `manifest.json`: where Crowdin loads the app from belongs to the installation, not to the file.
+- Who can use the app is not part of what `publish` sends: change it with `permissions set`.
 
 So: edit the manifest, run `manifest validate`, then publish.
 

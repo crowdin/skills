@@ -55,4 +55,4 @@ The scan follows types, not names: files the tsconfig neither includes nor reach
 npx @crowdin/serverless-apps-cli list --json
 ```
 
-Each app carries its `scopes` and its resolved `permissions`, so this is how you confirm what the organization granted rather than what the manifest asked for.
+Each app carries its `scopes` as installed, which is how you confirm what the organization granted rather than what the manifest asked for. For who sees the app, `permissions get` reads the installation and prints its access.

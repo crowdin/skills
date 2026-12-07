@@ -23,7 +23,7 @@ The app's settings are under the profile picture, **Settings**, **Apps** on crow
 | 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`, and the page of a module as [a page in `ui`](#a-page-in-ui). The logo is `public/logo.png` |
 | 5. Green gate | `pnpm typecheck` and `manifest validate`, which here checks `scopes` in `src/index.ts` against the Crowdin API calls |
 | 6. Publish | The same command. The first publish installs the app in Crowdin. Then fetch `/manifest.json` at the `APP_BASE_URL` of `.env`: it has to list the modules and scopes you wrote. When a later change touches the modules or scopes, run `uninstall` before that publish, which then installs the app again: without it Crowdin keeps the old ones. `uninstall` also removes what the user set up for the app in Crowdin, such as who can use it, so tell them first and do step 7 again |
-| 7. Visibility | `list --json` reports no permissions for a server-side app: for a wider audience, walk the user to the app's settings |
+| 7. Visibility | The same commands, once `publish` has installed the app: `permissions set`, then `permissions get`. Before the first publish they answer that the app is not installed yet |
 | 8. Open it, and look | `preview` for a module with a page. For a module Crowdin calls, tell the user where it now appears, ask for the one action that exercises it, and read `logs`. Until the logs show that request succeeding, say that it is unverified |
 
 A command that stops says why and what to do next: follow that message. After `create` has registered the app the folder stays, and the way on is `publish` in it; `create` again would register a second app.
