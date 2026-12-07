@@ -42,7 +42,7 @@ What the docs do not tell you:
 - **An email goes through a mail service of theirs.** The app has none of its own. Before the brief promises one, settle which service sends it and whose key that takes; the key goes in the settings form.
 - **Read saved form data under the right key**: `form-data-<organization id>`, with `-<project id>` appended for a module that lives in a project, both numeric. `crowdinApp.getMetadata` reads it, and the `setup` option of `createCloudflareWorker` hands a callback `crowdinApp`.
 - **Declare events in `webhooks` and let Crowdin subscribe.** Each `webhooks` entry is a module of the app. A webhook made through the API or in a project's settings is refused by the app. Events come from every project the app can reach, so "only in our mobile project" is a filter in the callback. Crowdin sends an event once and waits 30 seconds for the answer, so for long work the callback saves what the event needs and a scheduled job does the rest. Log each event's name and project as the callback's first statement: `logs` shows a request only as one line with its status.
-- **For string-based projects, set `stringBasedAvailable: true`.** Without it the app is missing from those projects, with no error anywhere.
+- **For string-based projects, set `stringBasedAvailable: true` in the configuration**, next to `scopes`, not in a module. Without it the app is missing from those projects, with no error anywhere.
 - **It is still a server with limits.** A request or a scheduled run gets 30 seconds of CPU time, and a scheduled job runs once a minute at most, on UTC time.
 
 ## A page in `ui`
@@ -50,7 +50,7 @@ What the docs do not tell you:
 A module with a page, such as a project tool, a menu page or an editor panel, gets a React page written as [step 3](../SKILL.md#3-write-the-ui) says, with the components of [the UI kit](sdk.md#the-ui-kit). These are the differences:
 
 - **The page is the default export of `ui/<name>.tsx`**, the name in lowercase letters, digits and hyphens. Shared components go in a folder of `ui`. The module takes the page as `uiPath: "ui/<name>"`, and `build` and `publish` build it: there is no `src/index.tsx` and no `prepare*` call.
-- **`useCrowdinContext`, `useTheme`, `useCrowdinEvent` and `appFetch` come from `@crowdin/app-project-module/ui`.** There is no `AppUiProvider`, and of `@crowdin/serverless-apps-sdk` only the `ui` components work here.
+- **`useCrowdinContext`, `useTheme`, `useCrowdinEvent` and `appFetch` come from `@crowdin/app-project-module/ui`.** There is no `AppUiProvider` and no `resize()`, and of `@crowdin/serverless-apps-sdk` only the `ui` components work here.
 - **Data comes from a route of the app**, in the `setup` option. The page calls it with `appFetch("/api/<route>")`, and the route checks the caller:
 
   ```ts
