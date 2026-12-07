@@ -132,7 +132,7 @@ npx @crowdin/serverless-apps-cli@latest list --json
 
 JSON means you are logged in. `Not logged in. Run crowdin-serverless-apps login first.` means run [the auth handshake](#the-auth-handshake) first.
 
-In an app that already exists, install its dependencies first, with the manager its lockfile names - `pnpm install` for `pnpm-lock.yaml`, `npm install` for `package-lock.json`, `bun install` for `bun.lock` or `bun.lockb` - so npx finds the CLI the app pins. Then check that CLI before changing anything: `npx @crowdin/serverless-apps-cli --version` inside the app. Below 0.33.0 it is older than this page. Update it with the same manager (`pnpm update @crowdin/serverless-apps-cli`, or `npm update` / `bun update` with that package) and check the version again.
+In an app that already exists, install its dependencies first, with the manager its lockfile names - `pnpm install` for `pnpm-lock.yaml`, `npm install` for `package-lock.json`, `bun install` for `bun.lock` or `bun.lockb` - so npx finds the CLI the app pins. Then check that CLI before changing anything: `npx @crowdin/serverless-apps-cli --version` inside the app. Below 0.35.0 it is older than this page. Update it with the same manager (`pnpm update @crowdin/serverless-apps-cli`, or `npm update` / `bun update` with that package) and check the version again.
 
 Say where the app will be created, in absolute terms, before creating it. Every later change happens in that directory and the user needs to know where their app lives.
 

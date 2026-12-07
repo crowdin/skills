@@ -212,7 +212,7 @@ Never use `window.location` for navigation: the app is in an iframe, so it would
 
 ## The UI kit
 
-`@crowdin/serverless-apps-sdk/ui` ships around 55 vendored shadcn "new-york" components - `Button`, `Card`, `Select`, `Badge`, `Alert`, `Breadcrumb`, `Skeleton`, `Tooltip`, `Table`, `Dialog` and so on - already themed by `AppUiProvider` from the host's CSS variables. Use them instead of writing your own: they make the app look native inside Crowdin, and they cost nothing to adopt.
+`@crowdin/serverless-apps-sdk/ui` ships around 55 vendored shadcn "new-york" components - `Button`, `Card`, `Select`, `Badge`, `Alert`, `Breadcrumb`, `Skeleton`, `Tooltip`, `Table`, `Dialog` and so on - already themed from the host's CSS variables. Use them instead of writing your own: they make the app look native inside Crowdin, and they cost nothing to adopt.
 
 ```tsx
 import { Button, Card, Skeleton } from "@crowdin/serverless-apps-sdk/ui";
