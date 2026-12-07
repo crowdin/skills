@@ -15,7 +15,7 @@ What you do have to handle: commands that need an answer will still wait for one
 | Command | Notes |
 |---|---|
 | `create [name]` | `--template`, `--yes`. Always pass `--template client-side-base`, or `server-side-base` for a [server-side app](server-side.md). Downloads the template, gives the app and all its modules the name you passed, installs the dependencies (pnpm, else bun, else npm), builds the app, registers it and writes `CROWDIN_APP_ID` into `.env`. All or nothing: after a failure it removes the folder it made and has registered nothing, unless Crowdin did not confirm the registration - then the folder stays and the message says how to check and link the app. The install and the build take minutes on a cold cache. The app starts with Crowdin's default access; `permissions set` changes it. Confirm with the user first. |
-| `dev` | `--port <n>`, `-y`, `--no-manifest-sync`, `--skip-validation`. Local server with hot reload. It points the registered app at your machine and sends `manifest.json` to Crowdin on start and whenever a valid save changes it. Leave this to the user; publishing is what an agent should do. |
+| `dev` | `--port <n>`, `-y`, `--no-manifest-sync`, `--skip-validation`. Runs the app from the user's machine inside Crowdin until it is stopped. A client-side app: local server with hot reload; it points the registered app at your machine and sends `manifest.json` to Crowdin on start and whenever a valid save changes it. A [server-side app](server-side.md): only `--port` applies; it runs the app locally and installs it in Crowdin as a second app until it stops. Leave this to the user; publishing is what an agent should do. |
 | `preview` | `--module <key>`, `--project <id\|identifier>`. Opens the app's page in Crowdin, starts no server. Prints `Opening <url>` and attempts to open a browser. For project modules and `editor-right-panel`, omitting `--project` falls back to your first accessible project. |
 
 ### Build and publish
@@ -47,7 +47,7 @@ What you do have to handle: commands that need an answer will still wait for one
 A published app that does not show up usually means Crowdin is still on an older manifest.
 
 - `publish` uploads `manifest.json` and the build together, so `modules`, `scopes`, `name`, `logo` and the rest change on Crowdin with each `publish` and not before. `list --json` shows the manifest Crowdin holds.
-- `dev` sends the manifest on start and whenever a valid save changes it, and points Crowdin at your machine; `publish` points it back at the upload.
+- For a client-side app, `dev` sends the manifest on start and whenever a valid save changes it, and points Crowdin at your machine; `publish` points it back at the upload.
 - Neither command rewrites `manifest.json`: where Crowdin loads the app from belongs to the installation, not to the file.
 - Who can use the app is not part of what `publish` sends: change it with `permissions set`.
 
