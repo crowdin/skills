@@ -20,7 +20,7 @@ The app's settings are under the profile picture, **Settings**, **Apps** on crow
 | Step | In a server-side app |
 |---|---|
 | 1. Scaffold | `--template server-side-base`, with a timeout of ten minutes: `create` also deploys the sample app, and installs nothing in Crowdin. Then read the `CLAUDE.md` in the folder: it is the authority on the folder's commands and files. |
-| 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`, and the page of a module as [a page in `ui`](#a-page-in-ui). The logo is `public/logo.png` |
+| 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`, and the page of a module as [a page in `ui`](#a-page-in-ui). The logo is `public/logo.png`. Then rewrite `README.md` and "What this app is" in the folder's `CLAUDE.md`, which the next session in the folder reads first: done when both name every module of `src/index.ts` and neither names the sample engine |
 | 5. Green gate | `pnpm typecheck` and `manifest validate`, which here checks `scopes` in `src/index.ts` against the Crowdin API calls |
 | 6. Publish | The same command. The first publish installs the app in Crowdin. Then fetch `/manifest.json` at the `APP_BASE_URL` of `.env`: it has to list the modules and scopes you wrote. When a later change touches the modules or scopes, run `uninstall` before that publish, which then installs the app again: without it Crowdin keeps the old ones. `uninstall` also removes what the user set up for the app in Crowdin, such as who can use it, so tell them first and do step 7 again |
 | 7. Visibility | The same commands, once `publish` has installed the app: `permissions set`, then `permissions get`. Before the first publish they answer that the app is not installed yet |
@@ -37,10 +37,13 @@ What the docs do not tell you:
 - **The scaffold is a sample machine translation engine**, whatever the brief is. Replace its modules with the modules of the brief, and keep them only when an engine is what they asked for.
 - **Give `name` and `description` the human label.** They are what people see in Crowdin. `create` wrote the folder's name into `name`, and `description` still describes the sample engine.
 - **Narrow `scopes` to what the code calls.** An app that only answers Crowdin's calls ends with `scopes: []`.
+- **Call Crowdin through the methods of the API client**, such as `client.tasksApi.addTask(...)`. `manifest validate` checks `scopes` against those calls and does not see a request sent by its path. When a response has a field that its type lacks, cast the response and keep the call.
 - **A Crowdin Storage key holds only `a-z`, `A-Z`, `0-9`, `:`, `.`, `_` and `-`.**
 - **A third-party key never goes into chat or into the source.** Do not accept it when offered. Give the app a settings form the SDK renders, with the password widget on that field, and tell the user where they will type the key. The scaffold's settings page is in the Resources of their profile on crowdin.com and in the organization menu on Enterprise.
 - **An email goes through a mail service of theirs.** The app has none of its own. Before the brief promises one, settle which service sends it and whose key that takes; the key goes in the settings form.
-- **Read saved form data under the right key**: `form-data-<organization id>`, with `-<project id>` appended for a module that lives in a project, both numeric. `crowdinApp.getMetadata` reads it, and the `setup` option of `createCloudflareWorker` hands a callback `crowdinApp`.
+- **Keep what the app remembers with `metadataStore`, before any table of your own.** Import it from `@crowdin/app-project-module`: it works in a module's callback and in `setup` alike. `metadataStore.saveMetadata({ id, metadata, crowdinId })` saves a JSON value under `id`, `getMetadata(id)` reads it and `deleteMetadata(id)` removes it, with nothing to create first. That holds the settings of a page of your own, the state of a scheduled job, a cached list. Every organization that has the app shares the ids, so put the organization in each one, as in `` `settings-${crowdinId}` ``: `crowdinId` is `crowdinContext.crowdinId` in a route, `credentials.id` in `crowdinApp.forEachCrowdinConnection`, and `String(webhookContext.domain || webhookContext.organizationId)` in a webhook callback.
+- **Saved form data is in the same store**, under `form-data-<organization id>`, with `-<project id>` appended for a module that lives in a project, both numeric: `metadataStore.getMetadata` reads it.
+- **A table of your own is for data that one value under an id does not fit**: many rows that the app looks up by a field, sorts, pages through or counts, or a row that two requests may change at the same moment. A queue, a log and a history are examples. Declare it in the configuration as `customTables: { schema: {}, d1Migrations: [{ name: "create_log", run: async (db) => { await db.$client.prepare("CREATE TABLE ...").run(); } }] }`, which creates it once, and query it through `env.DB`, with the `env` that `setup` receives.
 - **Declare events in `webhooks` and let Crowdin subscribe.** Each `webhooks` entry is a module of the app. A webhook made through the API or in a project's settings is refused by the app. Events come from every project the app can reach, so "only in our mobile project" is a filter in the callback. Crowdin sends an event once and waits 30 seconds for the answer, so for long work the callback saves what the event needs and a scheduled job does the rest. Log each event's name and project as the callback's first statement: `logs` shows a request only as one line with its status.
 - **For string-based projects, set `stringBasedAvailable: true` in the configuration**, next to `scopes`, not in a module. Without it the app is missing from those projects, with no error anywhere.
 - **It is still a server with limits.** A request or a scheduled run gets 30 seconds of CPU time, and a scheduled job runs once a minute at most, on UTC time.
@@ -51,16 +54,32 @@ A module with a page, such as a project tool, a menu page or an editor panel, ge
 
 - **The page is the default export of `ui/<name>.tsx`**, the name in lowercase letters, digits and hyphens. Shared components go in a folder of `ui`. The module takes the page as `uiPath: "ui/<name>"`, and `build` and `publish` build it: there is no `src/index.tsx` and no `prepare*` call.
 - **`useCrowdinContext`, `useTheme`, `useCrowdinEvent` and `appFetch` come from `@crowdin/app-project-module/ui`.** There is no `AppUiProvider` and no `resize()`, and of `@crowdin/serverless-apps-sdk` only the `ui` components work here.
-- **Data comes from a route of the app**, in the `setup` option. The page calls it with `appFetch("/api/<route>")`, and the route checks the caller:
+- **Data comes from routes of the app**, in the `setup` option. The page calls one with `appFetch("/api/<route>")`. One middleware checks the caller for every route under `/api`, and one handler after the routes answers for a route that throws:
 
   ```ts
-  const { context, client } = await crowdinApp.establishCrowdinConnection({
-    authRequest: req,
-    moduleKey: crowdinApp.getModuleKeys("projectTools"),
+  // in setup: ({ app, crowdinApp }) => { ... }
+  // import type { CrowdinClientRequest } from "@crowdin/app-project-module";
+  // import type { NextFunction, Request, Response } from "express";
+  app.use("/api", crowdinApp.jwtMiddleware({ moduleKey: crowdinApp.getModuleKeys("projectTools") }));
+
+  // a cast written inside a route does not compile when the path has a parameter
+  const caller = (req: Request) => req as CrowdinClientRequest;
+
+  app.get("/api/progress", async (req, res) => {
+    const { crowdinContext, getClient } = caller(req);
+    const client = await getClient();
+    // crowdinContext.crowdinId is the organization;
+    // crowdinContext.jwtPayload.context has project_id and user_id
+    res.json(/* ... */);
+  });
+
+  app.use("/api", (error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error(error);
+    res.status(500).json({ error: "Something went wrong" });
   });
   ```
 
-  `moduleKey` names the modules whose pages may call the route: `crowdinApp.getModuleKeys("<option>")` gives the keys of the modules under that option of the configuration, such as `"editorRightPanel"`. It needs `@crowdin/app-project-module` 3.23.0 or later. The call throws when the JWT is missing, expired or from another module: answer `401`. The page makes no Crowdin API call of its own and has no Crowdin Storage.
+  `moduleKey` names the modules whose pages may call the routes: `crowdinApp.getModuleKeys("<option>")` gives the keys of the modules under that option of the configuration, such as `"editorRightPanel"`, and a list of several options' keys lets the pages of all of them in. The middleware answers `403` itself when the JWT is missing, expired or from another module, so a route has no check and no `try` of its own: it catches only an error that the page explains to the user. The page makes no Crowdin API call of its own and has no Crowdin Storage.
 - **An editor panel learns the string from `useCrowdinEvent("string.change", handler)`.** The event comes when the user moves to a string, not when the panel opens: until then the panel shows a line that asks them to pick one.
 - **The text has no translation catalogs.** Write it without Lingui macros.
 - **A settings form, and any field that takes a key, stays a form the SDK draws**, as the rule for a third-party key above says.
