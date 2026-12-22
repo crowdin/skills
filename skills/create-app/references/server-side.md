@@ -19,11 +19,11 @@ The app's settings are under the profile picture, **Settings**, **Apps** on crow
 
 | Step | In a server-side app |
 |---|---|
-| 1. Scaffold | `--template server-side-base`, with a timeout of ten minutes: `create` also deploys the sample app, and installs nothing in Crowdin. Then read the `CLAUDE.md` in the folder: it is the authority on the folder's commands and files. |
+| 1. Scaffold | `--template server-side-base`, with a timeout of ten minutes: `create` also deploys the sample app and installs it in Crowdin. Then read the `CLAUDE.md` in the folder: it is the authority on the folder's commands and files. |
 | 2. Placement, 3. UI, 4. Logo | [Write the app](#write-the-app) in `src/index.ts`, and the page of a module as [a page in `ui`](#a-page-in-ui). The logo is `public/logo.png`. Then rewrite `README.md` and "What this app is" in the folder's `CLAUDE.md`, which the next session in the folder reads first: done when both name every module of `src/index.ts` and neither names the sample engine |
 | 5. Green gate | `pnpm typecheck` and `manifest validate`, which here checks `scopes` in `src/index.ts` against the Crowdin API calls |
-| 6. Publish | The same command. The first publish installs the app in Crowdin. Then fetch `/manifest.json` at the `APP_BASE_URL` of `.env`: it has to list the modules and scopes you wrote. When a later change touches the modules or scopes, run `uninstall` before that publish, which then installs the app again: without it Crowdin keeps the old ones. `uninstall` also removes what the user set up for the app in Crowdin, such as who can use it, so tell them first and do step 7 again |
-| 7. Visibility | The same commands, once `publish` has installed the app: `permissions set`, then `permissions get`. Before the first publish they answer that the app is not installed yet |
+| 6. Publish | The same command, which also updates the app in Crowdin. Then fetch `/manifest.json` at the `APP_BASE_URL` of `.env`: it has to list the modules and scopes you wrote. When `publish` asks to apply the update in Crowdin, or to select a new scope in the OAuth app, pass that to the user |
+| 7. Visibility | The same commands: `permissions set`, then `permissions get` |
 | 8. Open it, and look | `preview` for a module with a page. For a module Crowdin calls, tell the user where it now appears, ask for the one action that exercises it, and read `logs`. Until the logs show that request succeeding, say that it is unverified |
 
 A command that stops says why and what to do next: follow that message. After `create` has registered the app the folder stays, and the way on is `publish` in it; `create` again would register a second app.
@@ -91,4 +91,4 @@ A module with a page, such as a project tool, a menu page or an editor panel, ge
 | "Change how it works" | Edit, then steps 5, 6 and 8 again: a green publish is not the change working |
 | "Reinstall it", "I uninstalled it" | `publish` in the app's folder installs an app that is not in Crowdin; for a reinstall, `uninstall` first. `install <file>` and `create` register a second app |
 | "Let me try changes without publishing each one" | `pnpm dev`, in a terminal that stays open: it never ends by itself. Tell them first that Crowdin then has a second app with the same name, the local one, whose identifier ends with `-dev`, and that stopping `dev` removes it with what they set up for it. A change of `src` restarts it, a change of modules or scopes installs it again with no `uninstall`, a change in `ui` needs a reload of the page. Scheduled work does not run locally. The first run creates an OAuth app `<name> (dev)` and writes its two credentials to `.dev.vars`: never print them. The change is finished with steps 5, 6 and 8 all the same |
-| "It does nothing", "it shows an error" | `logs --minutes <n> --search <text>` first. No line for their action means Crowdin sent nothing. When a change of modules or scopes was published without `uninstall`, Crowdin still has the old ones: step 6 |
+| "It does nothing", "it shows an error" | `logs --minutes <n> --search <text>` first. No line for their action means Crowdin sent nothing |
